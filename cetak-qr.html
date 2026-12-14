@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cetak Kartu QR Siswa · Kumon Udayana</title>
+<style>
+  @page { size: A4 portrait; margin: 0; }
+  *{box-sizing:border-box}
+  :root{--brand:#1f4fa3;--brand-2:#2f6fd6;--brand-soft:#e8f0fc;--text:#14213d;--muted:#64748b;--garis:#e2e8f0}
+  body{margin:0;font-family:"Nunito","Segoe UI Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f3f6fb;color:var(--text)}
+  .panel{max-width:980px;margin:16px auto;background:#fff;border-radius:22px;padding:0 0 20px;box-shadow:0 10px 30px rgba(20,33,61,.08);overflow:hidden}
+  .panel > :not(.kepala){margin-left:20px;margin-right:20px}
+  .kepala{display:flex;align-items:center;gap:12px;padding:16px 20px;background:linear-gradient(135deg,var(--brand-2),var(--brand));color:#fff;margin-bottom:16px}
+  .kepala .logo{flex:0 0 auto;width:44px;height:44px;border-radius:13px;background:#fff;color:var(--brand);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px}
+  .kepala .eyebrow{display:block;font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;opacity:.85}
+  h1{font-size:20px;font-weight:900;margin:0}
+  p.help{margin:0 0 12px;color:#475569;font-size:14px;line-height:1.55}
+  textarea{width:100%;min-height:180px;font-family:ui-monospace,Consolas,monospace;font-size:13px;padding:12px;border:1.5px solid #d5deea;border-radius:14px;background:#f8fafc}
+  textarea:focus,select:focus,input:focus{outline:none;border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(47,111,214,.15)}
+  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:14px}
+  label{font-size:13px;font-weight:700;color:#334155;display:flex;flex-direction:column;gap:5px}
+  label.cek{flex-direction:row;align-items:center;gap:7px;font-weight:600;padding-bottom:9px}
+  label.cek input{width:18px;height:18px;accent-color:var(--brand)}
+  select,input[type=number],input[type=text]{padding:9px 10px;border:1.5px solid #d5deea;border-radius:10px;font:inherit;font-size:14px;background:#fff;color:var(--text)}
+  button{border:1.5px solid #d5deea;border-radius:12px;padding:11px 18px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;background:#fff;color:var(--text)}
+  button.primary{background:linear-gradient(135deg,var(--brand-2),var(--brand));border-color:transparent;color:#fff;box-shadow:0 6px 14px rgba(31,79,163,.22)}
+  #info{margin-top:14px;font-size:14px;background:var(--brand-soft);border-radius:12px;padding:10px 14px}
+  #info:empty{display:none}
+  #info .warn{color:#b45309;font-weight:700}
+  #preview{padding:10px 0 40px;overflow-x:auto}
+  /* ---- halaman A4 ---- */
+  .page{width:210mm;height:296mm;margin:0 auto 8mm;background:#fff;box-shadow:0 6px 24px rgba(20,33,61,.14);
+        padding:var(--margin);display:grid;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:repeat(var(--rows),1fr);overflow:hidden}
+  .stk{display:flex;align-items:center;gap:2mm;padding:1.5mm 2mm;overflow:hidden;min-width:0;min-height:0}
+  .garis .stk{outline:0.2mm dashed #a8b6cc;outline-offset:-0.1mm}
+  .stk.v{flex-direction:column;justify-content:center;text-align:center;gap:1mm}
+  .stk svg{width:var(--qr);height:var(--qr);flex:0 0 auto;display:block}
+  .teks{min-width:0;display:flex;flex-direction:column;gap:.6mm;overflow:hidden}
+  .stk.v .teks{align-items:center;width:100%}
+  .judul{font-size:var(--fs-kecil);color:#1f4fa3;font-weight:800;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .nama{font-size:var(--fs-nama);font-weight:700;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+  .id{font-family:ui-monospace,Consolas,monospace;font-size:var(--fs-id);font-weight:700;letter-spacing:.4px}
+  .wali{font-size:var(--fs-kecil);color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  @media print{
+    body{background:#fff}
+    .no-print{display:none!important}
+    #preview{padding:0;overflow:visible}
+    .page{margin:0;box-shadow:none;break-after:page;page-break-after:always}
+    .page:last-child{break-after:auto;page-break-after:auto}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+<div class="panel no-print">
+  <div class="kepala"><div class="logo" aria-hidden="true">KU</div><div><span class="eyebrow">Kumon Udayana</span><h1>Cetak Kartu QR Siswa (A4)</h1></div></div>
+  <p class="help">Tempel daftar siswa dari Excel/Google Sheets (blok kolom lalu Ctrl+C, Ctrl+V di sini) atau dari CSV.
+    Urutan kolom: <b>ID_Siswa</b>, <b>Nama</b>, lalu <b>Wali</b> (opsional). Baris judul kolom boleh ikut, akan dikenali otomatis.
+    Isi QR hanya ID_Siswa.</p>
+  <textarea id="input" placeholder="ID_Siswa&#9;Nama&#9;Wali&#10;KMN-001&#9;Budi Santoso&#9;Bu Rina&#10;KMN-002&#9;Ani Lestari&#9;Pak Joko"></textarea>
+  <div class="row">
+    <label>Tata letak
+      <select id="preset">
+        <option value="3x8">24 per halaman (3 × 8)</option>
+        <option value="3x9">27 per halaman (3 × 9)</option>
+        <option value="4x7">28 per halaman (4 × 7)</option>
+        <option value="5x6" selected>30 per halaman (5 × 6)</option>
+      </select>
+    </label>
+    <label>Margin kertas (mm)
+      <input type="number" id="margin" value="8" min="0" max="25" step="0.5" style="width:90px">
+    </label>
+    <label>Teks kecil di atas (opsional)
+      <input type="text" id="judul" value="Kumon Udayana" placeholder="mis. nama tempat les" style="width:200px">
+    </label>
+    <label class="cek"><input type="checkbox" id="wali" checked> Tampilkan Wali</label>
+    <label class="cek"><input type="checkbox" id="garis" checked> Garis potong</label>
+  </div>
+  <div class="row">
+    <button class="primary" id="btnBuat">Buat QR</button>
+    <button class="primary" id="btnPrint">Print / Save as PDF</button>
+    <button id="btnContoh">Isi contoh data</button>
+  </div>
+  <div id="info"></div>
+  <p class="help" style="margin-top:10px">Saat mencetak: kertas A4, skala 100% (Default/Actual size), margin None, dan centang Background graphics.
+    Untuk PDF pilih tujuan “Save as PDF”.</p>
+</div>
+
+<div id="preview"></div>
+
+<!-- qrcode-generator dikunci ke versi 1.4.4; jika CDN pertama gagal, coba CDN kedua. -->
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"
+        onerror="var s=document.createElement('script');s.src='https://unpkg.com/qrcode-generator@1.4.4/qrcode.js';document.head.appendChild(s);"></script>
+<script>
+const A4_W = 210, A4_H = 296; // tinggi 296 mm mencegah halaman kosong tambahan saat cetak
+
+/* ---------- baca data tempelan ---------- */
+function pecahBaris(line, delim) {
+  const out = []; let cur = '', q = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (q) {
+      if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+      else if (c === '"') q = false;
+      else cur += c;
+    } else if (c === '"') q = true;
+    else if (c === delim) { out.push(cur); cur = ''; }
+    else cur += c;
+  }
+  out.push(cur);
+  return out.map(s => s.trim());
+}
+
+function bacaData(teks) {
+  const lines = teks.replace(/\r/g, '').split('\n').filter(l => l.trim());
+  const hasil = { siswa: [], dilewati: 0, dobel: [] };
+  if (!lines.length) return hasil;
+  const first = lines[0];
+  const delim = first.includes('\t') ? '\t'
+    : (first.split(';').length > first.split(',').length ? ';' : ',');
+  let rows = lines.map(l => pecahBaris(l, delim));
+
+  // Kenali baris judul & posisi kolom.
+  let iId = 0, iNama = 1, iWali = 2;
+  const h = rows[0].map(x => x.toLowerCase());
+  const adaJudul = h.some(x => /^id|kode/.test(x)) && h.some(x => /nama|name/.test(x));
+  if (adaJudul) {
+    const cari = (re, def) => { const i = h.findIndex(x => re.test(x)); return i >= 0 ? i : def; };
+    iId = cari(/^id|kode/, 0); iNama = cari(/nama|name/, 1); iWali = cari(/wali/, -1);
+    rows = rows.slice(1);
+  }
+  const lihat = new Set();
+  rows.forEach(r => {
+    const id = (r[iId] || '').trim().toUpperCase();
+    const nama = (r[iNama] || '').trim();
+    if (!id) { hasil.dilewati++; return; }
+    if (lihat.has(id)) { hasil.dobel.push(id); return; }
+    lihat.add(id);
+    hasil.siswa.push({ id, nama, wali: iWali >= 0 ? (r[iWali] || '').trim() : '' });
+  });
+  return hasil;
+}
+
+/* ---------- QR sebagai SVG (tajam saat dicetak) ---------- */
+function qrSvg(text) {
+  const qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  const n = qr.getModuleCount(), m = 2, size = n + m * 2;
+  let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += 'M' + (c + m) + ' ' + (r + m) + 'h1v1h-1z';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + size + ' ' + size + '" shape-rendering="crispEdges">' +
+    '<rect width="' + size + '" height="' + size + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------- susun halaman ---------- */
+function buat() {
+  const info = document.getElementById('info');
+  if (typeof qrcode === 'undefined') { info.innerHTML = '<span class="warn">Library QR belum termuat. Cek internet lalu muat ulang halaman.</span>'; return; }
+  const data = bacaData(document.getElementById('input').value);
+  const [cols, rows] = document.getElementById('preset').value.split('x').map(Number);
+  const margin = Math.max(0, Number(document.getElementById('margin').value) || 0);
+  const judul = document.getElementById('judul').value.trim();
+  const showWali = document.getElementById('wali').checked;
+  const garis = document.getElementById('garis').checked;
+
+  const cellW = (A4_W - 2 * margin) / cols, cellH = (A4_H - 2 * margin) / rows;
+  const mendatar = cellW / cellH > 1.45;              // QR di kiri, teks di kanan
+  const tinggiTeks = (judul ? 3 : 0) + 8 + (showWali ? 3 : 0);
+  const qr = mendatar ? Math.min(cellH - 4, cellW * 0.48) : Math.min(cellW - 4, cellH - tinggiTeks - 3);
+  const fsNama = Math.max(2.4, Math.min(3.6, (mendatar ? cellW * 0.5 : cellW) / 14));
+
+  const prev = document.getElementById('preview');
+  prev.style.setProperty('--cols', cols);
+  prev.style.setProperty('--rows', rows);
+  prev.style.setProperty('--margin', margin + 'mm');
+  prev.style.setProperty('--qr', qr.toFixed(2) + 'mm');
+  prev.style.setProperty('--fs-nama', fsNama.toFixed(2) + 'mm');
+  prev.style.setProperty('--fs-id', (fsNama * 0.95).toFixed(2) + 'mm');
+  prev.style.setProperty('--fs-kecil', (fsNama * 0.72).toFixed(2) + 'mm');
+
+  const perHal = cols * rows;
+  const pages = [];
+  for (let i = 0; i < data.siswa.length; i += perHal) {
+    const isi = data.siswa.slice(i, i + perHal).map(s =>
+      '<div class="stk' + (mendatar ? '' : ' v') + '">' + qrSvg(s.id) +
+      '<div class="teks">' +
+        (judul ? '<div class="judul">' + esc(judul) + '</div>' : '') +
+        '<div class="nama">' + esc(s.nama || '-') + '</div>' +
+        '<div class="id">' + esc(s.id) + '</div>' +
+        (showWali && s.wali ? '<div class="wali">Wali: ' + esc(s.wali) + '</div>' : '') +
+      '</div></div>').join('');
+    pages.push('<div class="page' + (garis ? ' garis' : '') + '">' + isi + '</div>');
+  }
+  prev.innerHTML = pages.join('');
+
+  let msg = '<b>' + data.siswa.length + '</b> siswa → <b>' + pages.length + '</b> halaman A4 (' + perHal + ' stiker/halaman, ukuran stiker ±' +
+    cellW.toFixed(0) + '×' + cellH.toFixed(0) + ' mm, QR ±' + qr.toFixed(0) + ' mm).';
+  if (data.dilewati) msg += '<br><span class="warn">' + data.dilewati + ' baris dilewati karena ID kosong.</span>';
+  if (data.dobel.length) msg += '<br><span class="warn">ID dobel (hanya dicetak sekali): ' + esc([...new Set(data.dobel)].slice(0, 20).join(', ')) + '</span>';
+  if (!data.siswa.length) msg = '<span class="warn">Belum ada data. Tempel daftar siswa dulu.</span>';
+  info.innerHTML = msg;
+  return data.siswa.length;
+}
+
+document.getElementById('btnBuat').addEventListener('click', buat);
+document.getElementById('btnPrint').addEventListener('click', () => {
+  if (!document.querySelector('.page') && !buat()) return;
+  window.print();
+});
+document.getElementById('btnContoh').addEventListener('click', () => {
+  const nama = ['Budi Santoso', 'Ani Lestari', 'Citra Dewi', 'Dimas Pratama', 'Eka Putri Ramadhani', 'Fajar Nugroho'];
+  let t = 'ID_Siswa\tNama\tWali\n';
+  for (let i = 1; i <= 32; i++) t += 'KMN-' + String(i).padStart(3, '0') + '\t' + nama[i % nama.length] + '\t' + (i % 2 ? 'Bu Rina' : 'Pak Joko') + '\n';
+  document.getElementById('input').value = t;
+  buat();
+});
+['preset', 'margin', 'judul', 'wali', 'garis'].forEach(id =>
+  document.getElementById(id).addEventListener('change', () => { if (document.querySelector('.page')) buat(); }));
+</script>
+</body>
+</html>

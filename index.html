@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4fa3">
+<title>Absensi Siswa · Kumon Udayana</title>
+<style>
+  /* ===== Tampilan Kumon Udayana (hanya gaya; logika di bawah tidak berubah) ===== */
+  :root{
+    --brand:#1f4fa3; --brand-2:#2f6fd6; --brand-soft:#e8f0fc; --aksen:#f2b33d;
+    --bg:#f3f6fb; --panel:#ffffff; --garis:#e2e8f0; --text:#14213d; --muted:#64748b;
+    --ok:#15803d; --late:#c2410c; --pulang:#6d3fd1; --info:#1f4fa3; --warn:#a16207; --err:#b91c1c; --neutral:#475569;
+    --radius:20px; --shadow:0 6px 20px rgba(20,33,61,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:"Nunito","Segoe UI Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+  body{display:flex;flex-direction:column;min-height:100dvh;overflow:hidden}
+
+  /* ---- merek ---- */
+  .logo{flex:0 0 auto;width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff;
+        display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;letter-spacing:.5px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+  .eyebrow{display:block;font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--brand)}
+
+  /* ---- kepala halaman ---- */
+  header{display:flex;align-items:center;gap:12px;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--garis)}
+  header h1{font-size:17px;font-weight:800;flex:1;line-height:1.15;min-width:0}
+  header h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #clock{font-variant-numeric:tabular-nums;font-size:26px;font-weight:800;color:var(--brand);letter-spacing:.5px}
+
+  /* ---- indikator ---- */
+  .pills{display:flex;gap:6px;padding:10px 16px 8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .pills::-webkit-scrollbar{display:none}
+  .pill{flex:0 0 auto;display:flex;align-items:center;gap:6px;white-space:nowrap;background:var(--panel);border:1px solid var(--garis);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:600;color:#334155}
+  .pill b{color:var(--text)}
+  .dot{flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:#cbd5e1}
+  .dot.on{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.18)}.dot.off{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.18)}
+  #pillQueue.ada{background:#fef3c7;border-color:#fcd34d;color:#92400e}
+  #pillQueue.ada b{color:#92400e}
+  #pillWake{color:var(--muted)}
+
+  /* ---- kamera ---- */
+  main{flex:1;position:relative;display:flex;flex-direction:column;min-height:0}
+  #camWrap{position:relative;flex:1;margin:0 16px;border-radius:var(--radius);overflow:hidden;background:#0b1630;min-height:0;box-shadow:var(--shadow)}
+  #reader{width:100%;height:100%}
+  #reader video{width:100%!important;height:100%!important;object-fit:cover}
+  #reader.mirror video{transform:scaleX(-1)}
+  #hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);white-space:nowrap;font-size:14px;font-weight:700;color:#fff;
+        background:rgba(11,22,48,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:8px 16px;border-radius:999px;pointer-events:none}
+
+  /* ---- kartu status besar ---- */
+  #card{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 20px;border-radius:var(--radius);z-index:5;color:#fff;animation:pop .2s ease-out}
+  #card.show{display:flex}
+  #card.ok{background:linear-gradient(160deg,#16a34a,#15803d)}
+  #card.late{background:linear-gradient(160deg,#ea580c,#c2410c)}
+  #card.pulang{background:linear-gradient(160deg,#7c4ddf,#5b32b8)}
+  #card.info{background:linear-gradient(160deg,#2f6fd6,#1f4fa3)}
+  #card.warn{background:linear-gradient(160deg,#ca8a04,#a16207)}
+  #card.err{background:linear-gradient(160deg,#dc2626,#991b1b)}
+  #card.neutral{background:linear-gradient(160deg,#64748b,#475569)}
+  /* label jenis scan: DATANG / PULANG */
+  #card.ok::before,#card.late::before,#card.pulang::before{font-size:13px;font-weight:800;letter-spacing:2px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.22);margin-bottom:14px}
+  #card.ok::before,#card.late::before{content:"SCAN DATANG"}
+  #card.pulang::before{content:"SCAN PULANG"}
+  #card .ikon{width:96px;height:96px;border-radius:50%;background:rgba(255,255,255,.2) center/56px no-repeat;font-size:0;color:transparent;margin-bottom:12px;flex:0 0 auto}
+  #card.ok .ikon{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")}
+  #card.late .ikon{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='13' r='8'/%3E%3Cpath d='M12 9v4l2.5 2M5 3 2 6M19 3l3 3'/%3E%3C/svg%3E")}
+  #card.pulang .ikon{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11.5 12 4l9 7.5'/%3E%3Cpath d='M5.5 9.8V20h13V9.8'/%3E%3Cpath d='M10 20v-5.5h4V20'/%3E%3C/svg%3E")}
+  #card.warn .ikon{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 18.5h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.6 4.5 4.5 0 0 0 7 18.5z'/%3E%3Cpath d='M12 11v4.5M12 17.5h.01'/%3E%3C/svg%3E")}
+  #card.err .ikon{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E")}
+  #card.neutral .ikon{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5.5M12 7.6h.01'/%3E%3C/svg%3E")}
+  #card.info .ikon{background:none;border:6px solid rgba(255,255,255,.3);border-top-color:#fff;animation:putar .8s linear infinite;width:76px;height:76px}
+  #card .judul{font-size:32px;font-weight:900;letter-spacing:.3px;line-height:1.1}
+  #card .nama{font-size:30px;font-weight:800;margin-top:12px;word-break:break-word;line-height:1.15;max-width:100%}
+  #card .detail{font-size:17px;font-weight:600;margin-top:10px;opacity:.95;line-height:1.45;max-width:440px}
+  #card .selisih{font-size:22px;font-weight:800;margin-top:14px;background:rgba(255,255,255,.95);color:var(--late);padding:8px 18px;border-radius:14px}
+  #card.neutral .selisih{color:var(--neutral)}
+  @keyframes pop{from{transform:scale(.95);opacity:.3}to{transform:scale(1);opacity:1}}
+  @keyframes putar{to{transform:rotate(360deg)}}
+
+  /* ---- tombol ---- */
+  .controls{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;padding:12px 16px}
+  .btn{min-width:0;display:inline-flex;align-items:center;justify-content:center;text-align:center;border:1px solid var(--garis);border-radius:14px;padding:13px 10px;font:inherit;font-size:14px;font-weight:700;background:var(--panel);color:var(--text);cursor:pointer;transition:transform .08s}
+  .btn:active{transform:scale(.97)}
+  .btn:disabled{opacity:.6}
+  .btn.primary{background:linear-gradient(135deg,var(--brand-2),var(--brand));border-color:transparent;color:#fff;box-shadow:0 8px 18px rgba(31,79,163,.28)}
+  .btn.kecil{flex:0 0 auto;font-size:13px;padding:13px 12px;color:var(--muted)}
+
+  /* ---- riwayat ---- */
+  #recent{margin:0 16px 12px;margin-bottom:max(12px,env(safe-area-inset-bottom));background:var(--panel);border:1px solid var(--garis);border-radius:16px;font-size:13.5px;max-height:22vh;overflow:auto}
+  #recent:empty{display:none}
+  #recent li{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid #eef2f7}
+  #recent li:last-child{border-bottom:0}
+  #recent li b{color:var(--text);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+  #recent li span{flex:0 0 auto;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;background:#f1f5f9;color:var(--neutral)}
+  #recent .s-pl{background:#efe9fd;color:var(--pulang)}#recent .s-ok{background:#dcfce7;color:var(--ok)}#recent .s-late{background:#ffedd5;color:var(--late)}
+  #recent .s-q{background:#fef3c7;color:#92400e}#recent .s-n{background:#f1f5f9;color:var(--neutral)}
+
+  /* ---- pemberitahuan ---- */
+  #banner{display:none;background:#fef2f2;color:#991b1b;border-bottom:1px solid #fecaca;padding:10px 16px;font-size:14px;font-weight:600}
+  #banner.show{display:block}
+
+  /* ---- layar awal ---- */
+  #start{position:fixed;inset:0;z-index:20;background:radial-gradient(120% 70% at 50% 0%,#dbe7fb 0%,var(--bg) 60%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;overflow:auto}
+  .start-card{width:100%;max-width:420px;background:var(--panel);border-radius:28px;padding:28px 22px 22px;box-shadow:0 20px 50px rgba(20,33,61,.12);display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+  .start-card .logo{width:64px;height:64px;border-radius:20px;font-size:24px}
+  #start h2{font-size:24px;font-weight:900;line-height:1.2;margin-top:-4px}
+  #start p{color:var(--muted);line-height:1.5;font-size:14.5px}
+  .alur{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+  .alur div{border-radius:14px;padding:10px;text-align:left;font-size:12.5px;line-height:1.35;color:#334155}
+  .alur b{display:block;font-size:13px;margin-bottom:2px}
+  .alur .a-datang{background:#dcfce7}.alur .a-datang b{color:var(--ok)}
+  .alur .a-pulang{background:#efe9fd}.alur .a-pulang b{color:var(--pulang)}
+  #start .btn{flex:0 0 auto;width:100%;font-size:19px;padding:17px}
+  #startErr{color:var(--err)!important;font-weight:700}
+  #startErr:empty{display:none}
+  #tokenBox{display:none;flex-direction:column;align-items:center;gap:10px;width:100%;background:var(--brand-soft);border-radius:16px;padding:14px}
+  #tokenBox.show{display:flex}
+  #tokenBox p{color:#334155;font-size:13.5px}
+  #token{width:100%;padding:14px;border-radius:12px;border:2px solid #c7d7f3;background:#fff;color:var(--text);font:inherit;font-size:18px;text-align:center}
+  #token:focus{outline:none;border-color:var(--brand-2);box-shadow:0 0 0 4px rgba(47,111,214,.18)}
+
+  @media (max-height:680px){ #card .ikon{width:72px;height:72px;background-size:42px} #card .judul{font-size:27px} #card .nama{font-size:25px} }
+  @media (min-width:700px){ #camWrap,.controls,#recent{width:100%;max-width:720px;margin-left:auto;margin-right:auto} .controls{padding-left:0;padding-right:0} }
+</style>
+</head>
+<body>
+
+<div id="start">
+  <div class="start-card">
+    <div class="logo" aria-hidden="true">KU</div>
+    <div><span class="eyebrow">Kumon Udayana</span><h2>Absensi Datang &amp; Pulang</h2></div>
+    <p>Tekan tombol di bawah untuk menyalakan kamera. Setelah itu siswa cukup menunjukkan kartu QR ke kamera, tanpa klik apa pun.</p>
+    <div class="alur">
+      <div class="a-datang"><b>Datang</b>Scan pertama siswa hari itu.</div>
+      <div class="a-pulang"><b>Pulang</b>Scan berikutnya, minimal 15 menit kemudian.</div>
+    </div>
+    <div id="tokenBox">
+      <p>HP ini belum punya token scanner. Ketik token dari admin Kumon Udayana. Cukup sekali, token tersimpan di HP ini.</p>
+      <input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Token scanner">
+    </div>
+    <button class="btn primary" id="btnStart">Mulai Scan</button>
+    <p id="startErr"></p>
+  </div>
+</div>
+
+<div id="banner"></div>
+
+<header>
+  <div class="logo" aria-hidden="true">KU</div>
+  <h1><span class="eyebrow">Kumon Udayana</span>Absensi Siswa<small id="tanggal">-</small></h1>
+  <div id="clock">--:--</div>
+</header>
+
+<div class="pills">
+  <span class="pill"><span class="dot" id="dotNet"></span><span id="txtNet">-</span></span>
+  <span class="pill" id="pillQueue">Antrean: <b id="qCount">0</b></span>
+  <span class="pill">Scan hari ini: <b id="todayCount">0</b></span>
+  <span class="pill" id="pillWake" style="display:none">Layar tetap menyala</span>
+</div>
+
+<main>
+  <div id="camWrap">
+    <div id="reader"></div>
+    <div id="hint">Tunjukkan kartu QR ke kamera</div>
+    <div id="card"><div class="ikon"></div><div class="judul"></div><div class="nama"></div><div class="detail"></div><div class="selisih"></div></div>
+  </div>
+  <div class="controls">
+    <button class="btn" id="btnCam">Ganti Kamera</button>
+    <button class="btn" id="btnFull">Layar Penuh</button>
+    <button class="btn kecil" id="btnToken">Ganti Token</button>
+  </div>
+  <ul id="recent"></ul>
+</main>
+
+<!-- html5-qrcode dikunci ke versi 2.3.8; jika CDN pertama gagal, coba CDN kedua. -->
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"
+        onerror="var s=document.createElement('script');s.src='https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';document.head.appendChild(s);"></script>
+<script>
+/* =========================================================
+ *  PENGATURAN
+ * ========================================================= */
+const CONFIG = {
+  API_URL: 'https://script.google.com/macros/s/AKfycbw56ddx-8VKc0V7iRxf6o8UWQ7mIkBzaV-HaAIlk1ZU1udpnJNSiwtRDmyhBlnGAGaXzg/exec',
+  // TOKEN tidak ditulis di sini. Petugas mengetiknya sekali di HP scanner, lalu tersimpan di HP itu.
+  DEBOUNCE_MS: 5 * 60 * 1000,            // ID sama diblokir 5 menit
+  JEDA_MS: 1500,                         // jeda tampil kartu sebelum siap scan lagi
+  JEDA_ERROR_MS: 2500,                   // kartu error tampil sedikit lebih lama
+  TIMEOUT_MS: 12000,                     // batas tunggu respons server
+  BATCH_ANTREAN: 25,                     // jumlah data antrean per kiriman
+  INTERVAL_SYNC_MS: 20000,               // cek antrean tiap 20 detik
+  POLA_ID: /^[A-Za-z0-9._\-]{2,40}$/,    // format isi QR yang diterima
+  TZ: 'Asia/Makassar',
+};
+
+/* ========================================================= */
+const LS = { QUEUE: 'absensi_antrean_v1', DEB: 'absensi_debounce_v1', DEVICE: 'absensi_device_v1',
+             STAT: 'absensi_stat_v1', CAM: 'absensi_kamera_v1', RECENT: 'absensi_recent_v1',
+             TOKEN: 'absensi_token_v1' };
+const ambilToken = () => (localStorage.getItem(LS.TOKEN) || '').trim();
+
+const $ = (id) => document.getElementById(id);
+let scanner = null, facing = localStorage.getItem(LS.CAM) || 'user';
+let busy = false, started = false, flushing = false, wakeLock = null, audioCtx = null;
+let lastSeen = { id: '', at: 0 };        // kartu yang masih menempel di depan kamera
+let gagalBeruntun = 0;
+let cardTimer = null;
+
+/* ---------- penyimpanan lokal ---------- */
+function load(key, def) { try { const v = JSON.parse(localStorage.getItem(key)); return v ?? def; } catch (e) { return def; } }
+function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* penuh */ } }
+function deviceId() {
+  let id = localStorage.getItem(LS.DEVICE);
+  if (!id) { id = 'D' + Math.random().toString(36).slice(2, 8).toUpperCase(); localStorage.setItem(LS.DEVICE, id); }
+  return id;
+}
+function buatScanId(ts) { return deviceId() + '-' + ts.toString(36) + '-' + Math.random().toString(36).slice(2, 7); }
+
+/* ---------- waktu WITA ---------- */
+const fmtTgl = new Intl.DateTimeFormat('en-CA', { timeZone: CONFIG.TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+const fmtJam = new Intl.DateTimeFormat('en-GB', { timeZone: CONFIG.TZ, hour: '2-digit', minute: '2-digit', hour12: false });
+const fmtPanjang = new Intl.DateTimeFormat('id-ID', { timeZone: CONFIG.TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const hariIni = () => fmtTgl.format(new Date());
+const jamSekarang = (ms) => fmtJam.format(ms ? new Date(ms) : new Date());
+
+function tick() {
+  $('clock').textContent = jamSekarang();
+  $('tanggal').textContent = fmtPanjang.format(new Date()) + ' · WITA';
+}
+
+/* ---------- statistik & riwayat ---------- */
+function stat() { const s = load(LS.STAT, {}); return s.tanggal === hariIni() ? s : { tanggal: hariIni(), total: 0 }; }
+function tambahStat() { const s = stat(); s.total++; save(LS.STAT, s); }
+function tambahRecent(item) {
+  const r = load(LS.RECENT, []).filter(x => x.tanggal === hariIni());
+  r.unshift({ ...item, tanggal: hariIni() });
+  save(LS.RECENT, r.slice(0, 8));
+  renderRecent();
+}
+function renderRecent() {
+  const ul = $('recent'); ul.innerHTML = '';
+  load(LS.RECENT, []).filter(x => x.tanggal === hariIni()).forEach(x => {
+    const li = document.createElement('li');
+    const b = document.createElement('b'); b.textContent = (x.jam || '') + '  ' + (x.nama || x.id);
+    const s = document.createElement('span'); s.textContent = x.label; s.className = x.cls;
+    li.append(b, s); ul.append(li);
+  });
+}
+
+/* ---------- debounce 5 menit ---------- */
+function debounceMap() {
+  const m = load(LS.DEB, {}), now = Date.now();
+  for (const k in m) if (now - m[k] > CONFIG.DEBOUNCE_MS) delete m[k];
+  return m;
+}
+
+/* ---------- antrean offline ---------- */
+const getQueue = () => load(LS.QUEUE, []);
+function setQueue(q) { save(LS.QUEUE, q); renderStatus(); }
+function enqueue(item) { const q = getQueue(); if (!q.some(x => x.scanId === item.scanId)) q.push(item); setQueue(q); }
+
+function renderStatus() {
+  const online = navigator.onLine;
+  $('dotNet').className = 'dot ' + (online ? 'on' : 'off');
+  $('txtNet').textContent = online ? 'Online' : 'Offline';
+  const n = getQueue().length;
+  $('qCount').textContent = n;
+  $('pillQueue').classList.toggle('ada', n > 0);
+  $('todayCount').textContent = stat().total;
+  $('pillWake').style.display = wakeLock ? '' : 'none';
+}
+
+function banner(msg) { const b = $('banner'); b.textContent = msg || ''; b.classList.toggle('show', !!msg); }
+
+/* ---------- suara beep (Web Audio API, tanpa file mp3) ---------- */
+function beep(jenis) {
+  if (!audioCtx) return;
+  const pola = {
+    scan: [[1250, .09]],
+    late: [[620, .16], [440, .28]],
+    err: [[200, .4]],
+    dup: [[950, .07], [950, .07]],
+    queue: [[760, .12], [760, .12]],
+    pulang: [[1250, .09], [880, .14]],
+  }[jenis] || [[1000, .1]];
+  let t = audioCtx.currentTime + 0.01;
+  pola.forEach(([freq, dur]) => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = jenis === 'err' ? 'square' : 'sine';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.4, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+    t += dur + 0.05;
+  });
+}
+
+/* ---------- kartu status ---------- */
+const IKON = { pulang: '🏠', ok: '✔', late: '⏰', info: '⏳', warn: '☁', err: '✖', neutral: 'ℹ' };
+function tampilKartu(jenis, judul, nama, detail, selisih) {
+  clearTimeout(cardTimer);
+  const c = $('card');
+  c.className = 'show ' + jenis;
+  c.querySelector('.ikon').textContent = IKON[jenis] || '';
+  c.querySelector('.judul').textContent = judul || '';
+  c.querySelector('.nama').textContent = nama || '';
+  c.querySelector('.detail').textContent = detail || '';
+  const s = c.querySelector('.selisih');
+  s.textContent = selisih || '';
+  s.style.display = selisih ? '' : 'none';
+}
+function sembunyikanKartu(ms) {
+  return new Promise(res => { cardTimer = setTimeout(() => { $('card').className = ''; res(); }, ms); });
+}
+
+/* ---------- kirim ke Apps Script ---------- */
+async function kirim(scans) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), CONFIG.TIMEOUT_MS);
+  try {
+    // text/plain = "simple request", jadi tidak ada preflight CORS ke Apps Script.
+    const res = await fetch(CONFIG.API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ token: ambilToken(), scans }),
+      redirect: 'follow', cache: 'no-store', signal: ctrl.signal,
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();       // halaman HTML (salah deploy) akan gagal di sini
+    gagalBeruntun = 0;
+    if (data.status === 'unauthorized') tokenDitolak();
+    else banner('');
+    return data;
+  } catch (e) {
+    if (navigator.onLine && ++gagalBeruntun >= 3) banner('Server tidak bisa dihubungi. Cek koneksi atau URL Web App. Data scan tetap aman di antrean.');
+    throw e;
+  } finally { clearTimeout(t); }
+}
+
+const STATUS_FINAL = ['ok', 'duplicate', 'not_found', 'error'];   // selain ini = coba kirim ulang
+
+async function flushAntrean() {
+  if (flushing || !navigator.onLine || !getQueue().length || !ambilToken()) return;
+  flushing = true;
+  try {
+    while (getQueue().length) {
+      const batch = getQueue().slice(0, CONFIG.BATCH_ANTREAN);
+      const data = await kirim(batch);
+      if (!data || !data.ok || !Array.isArray(data.results)) break;   // server sibuk/token salah: coba lagi nanti
+      const selesai = new Set();
+      data.results.forEach(r => {
+        if (!r || !STATUS_FINAL.includes(r.status)) return;
+        selesai.add(r.scanId);
+        // perbarui riwayat: tandai yang tadinya "antre" jadi status sebenarnya
+        const rec = load(LS.RECENT, []);
+        const x = rec.find(z => z.scanId === r.scanId);
+        if (x) {
+          if (r.status === 'ok' || r.status === 'duplicate') Object.assign(x, labelHasil(r), { nama: r.nama || x.nama });
+          else Object.assign(x, { label: r.status === 'not_found' ? 'Tidak terdaftar' : 'Gagal', cls: 's-late' });
+          save(LS.RECENT, rec); renderRecent();
+        }
+      });
+      setQueue(getQueue().filter(x => !selesai.has(x.scanId)));
+      if (!selesai.size) break;
+    }
+  } catch (e) { /* tetap di antrean */ }
+  finally { flushing = false; renderStatus(); }
+}
+
+function labelHasil(r) {
+  if (r.jenis === 'pulang') return { label: 'Pulang ' + (r.jamPulang || ''), cls: 's-pl' };
+  if (r.kehadiran === 'Terlambat') return { label: 'Telat ' + r.keterlambatan, cls: 's-late' };
+  if (r.kehadiran === 'Tepat Waktu') return { label: 'Tepat waktu', cls: 's-ok' };
+  return { label: r.kehadiran || 'Tercatat', cls: 's-n' };
+}
+
+/* ---------- saat QR terbaca ---------- */
+async function onScan(teks) {
+  const id = String(teks || '').trim().toUpperCase();
+  const now = Date.now();
+  if (busy) return;
+  if (id === lastSeen.id && now - lastSeen.at < 8000) { lastSeen.at = now; return; } // kartu masih di depan kamera
+  busy = true;
+  lastSeen = { id, at: now };
+  try {
+    if (!CONFIG.POLA_ID.test(id)) {
+      beep('err');
+      tampilKartu('err', 'QR tidak dikenali', '', 'Gunakan kartu QR absensi siswa.');
+      await sembunyikanKartu(CONFIG.JEDA_ERROR_MS);
+      return;
+    }
+
+    const deb = debounceMap();
+    if (deb[id]) {
+      const menit = Math.max(1, Math.round((now - deb[id]) / 60000));
+      beep('dup');
+      tampilKartu('neutral', 'Sudah tercatat', id, 'Scan sebelumnya ' + menit + ' menit lalu');
+      await sembunyikanKartu(CONFIG.JEDA_MS);
+      return;
+    }
+    deb[id] = now; save(LS.DEB, deb);
+
+    beep('scan');
+    tampilKartu('info', 'Memproses…', id, 'Mohon tunggu sebentar');
+    const item = { id, ts: now, scanId: buatScanId(now) };
+
+    let data = null;
+    if (navigator.onLine && ambilToken()) { try { data = await kirim([item]); } catch (e) { data = null; } }
+    const r = data && data.ok && Array.isArray(data.results) ? data.results[0] : null;
+
+    if (!r || !STATUS_FINAL.includes(r.status)) {
+      // Offline / server sibuk / token salah -> simpan dulu, kirim otomatis nanti.
+      enqueue(item); tambahStat();
+      tambahRecent({ id, nama: id, jam: jamSekarang(now), label: 'Antre (offline)', cls: 's-q', scanId: item.scanId });
+      beep('queue');
+      tampilKartu('warn', 'Tersimpan offline', id, 'Data dikirim otomatis saat internet kembali. Antrean: ' + getQueue().length);
+      await sembunyikanKartu(CONFIG.JEDA_MS);
+      return;
+    }
+
+    if (r.status === 'ok' && r.jenis === 'pulang') {
+      // Scan kedua hari itu: siswa PULANG (orang tua dikabari lewat Telegram oleh server).
+      tambahStat();
+      tambahRecent({ id, nama: r.nama, jam: r.jamPulang, scanId: item.scanId, ...labelHasil(r) });
+      beep('pulang');
+      tampilKartu('pulang', 'Pulang', r.nama, 'Datang ' + r.jamDatang + ' · Pulang ' + r.jamPulang + (r.lama ? ' · ' + r.lama : ''));
+      await sembunyikanKartu(CONFIG.JEDA_MS);
+    } else if (r.status === 'ok') {
+      tambahStat();
+      const lab = labelHasil(r);
+      tambahRecent({ id, nama: r.nama, jam: r.jamDatang, scanId: item.scanId, ...lab });
+      const detail = 'Wali: ' + (r.wali || '-') + ' · Datang ' + r.jamDatang + (r.jamJanji ? ' · Janji ' + r.jamJanji : '');
+      if (r.kehadiran === 'Terlambat') {
+        beep('late');
+        tampilKartu('late', 'Terlambat', r.nama, detail, 'Telat ' + r.keterlambatan);
+      } else if (r.kehadiran === 'Tepat Waktu') {
+        tampilKartu('ok', 'Tepat Waktu', r.nama, detail);
+      } else {
+        tampilKartu('neutral', 'Tercatat', r.nama, detail, r.kehadiran);
+      }
+      await sembunyikanKartu(CONFIG.JEDA_MS);
+    } else if (r.status === 'duplicate') {
+      beep('dup');
+      tampilKartu('neutral', 'Sudah tercatat', r.nama || id, r.message || '');
+      await sembunyikanKartu(CONFIG.JEDA_MS);
+    } else if (r.status === 'not_found') {
+      const d2 = debounceMap(); delete d2[id]; save(LS.DEB, d2);   // boleh dicoba lagi setelah Master diperbaiki
+      beep('err');
+      tampilKartu('err', 'Tidak terdaftar', id, 'ID ini belum ada di Master Siswa. Hubungi petugas.');
+      await sembunyikanKartu(CONFIG.JEDA_ERROR_MS);
+    } else {
+      beep('err');
+      tampilKartu('err', 'Gagal', id, r.message || 'Terjadi kesalahan.');
+      await sembunyikanKartu(CONFIG.JEDA_ERROR_MS);
+    }
+  } finally {
+    renderStatus();
+    busy = false;
+    flushAntrean();
+  }
+}
+
+/* ---------- kamera ---------- */
+const KONFIG_SCAN = {
+  fps: 12,
+  qrbox: (w, h) => { const s = Math.floor(Math.min(w, h) * 0.7); return { width: s, height: s }; },
+};
+
+async function mulaiKamera() {
+  if (!scanner) {
+    scanner = new Html5Qrcode('reader', {
+      formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+      useBarCodeDetectorIfSupported: true,
+      experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+      verbose: false,
+    });
+  }
+  try {
+    await scanner.start({ facingMode: facing }, KONFIG_SCAN, onScan, () => {});
+  } catch (e) {
+    // Cadangan: pilih kamera dari daftar perangkat.
+    const cams = await Html5Qrcode.getCameras();
+    if (!cams || !cams.length) throw e;
+    const depan = /front|depan|user|face/i, belakang = /back|belakang|rear|environment/i;
+    const pilih = cams.find(c => (facing === 'user' ? depan : belakang).test(c.label))
+      || (facing === 'user' ? cams[0] : cams[cams.length - 1]);
+    await scanner.start(pilih.id, KONFIG_SCAN, onScan, () => {});
+  }
+  $('reader').classList.toggle('mirror', facing === 'user');   // kamera depan dicerminkan seperti selfie
+}
+
+async function gantiKamera() {
+  const btn = $('btnCam'); btn.disabled = true;
+  try {
+    facing = facing === 'user' ? 'environment' : 'user';
+    localStorage.setItem(LS.CAM, facing);
+    if (scanner && scanner.isScanning) await scanner.stop();
+    await mulaiKamera();
+  } catch (e) {
+    banner('Gagal mengganti kamera: ' + (e.message || e));
+  } finally { btn.disabled = false; }
+}
+
+async function pastikanKameraJalan() {
+  if (!started || !scanner) return;
+  try { if (!scanner.isScanning) await mulaiKamera(); } catch (e) { /* abaikan */ }
+}
+
+/* ---------- layar tetap menyala (Screen Wake Lock API) ---------- */
+async function aktifkanWakeLock() {
+  try {
+    if ('wakeLock' in navigator && !wakeLock) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; renderStatus(); });
+    }
+  } catch (e) { wakeLock = null; }
+  renderStatus();
+}
+
+/* ---------- token scanner (diketik sekali, disimpan di HP ini) ---------- */
+function tampilAwal(pesan) {
+  const perluToken = !ambilToken();
+  $('tokenBox').classList.toggle('show', perluToken);
+  $('btnStart').textContent = started ? 'Lanjut Scan' : 'Mulai Scan';
+  $('startErr').textContent = pesan || '';
+  $('start').style.display = '';
+  if (perluToken) $('token').focus();
+}
+function tokenDitolak() {
+  try { localStorage.removeItem(LS.TOKEN); } catch (e) { /* abaikan */ }
+  banner('Token ditolak server. Ketik ulang token scanner. Data scan tetap aman di antrean.');
+  tampilAwal('Token ditolak server. Ketik ulang token scanner. Data scan tetap aman di antrean.');
+}
+// Cek token ke server tanpa mencatat apa pun: kiriman kosong dijawab "unauthorized" bila token salah.
+async function cekTokenKeServer(token) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), CONFIG.TIMEOUT_MS);
+  try {
+    const res = await fetch(CONFIG.API_URL, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ token, scans: [] }), redirect: 'follow', cache: 'no-store', signal: ctrl.signal,
+    });
+    const data = await res.json();
+    return data.status === 'unauthorized' ? 'salah' : 'benar';
+  } catch (e) { return 'tidak_bisa_dicek'; }
+  finally { clearTimeout(t); }
+}
+async function simpanTokenDariForm() {
+  const token = $('token').value.trim();
+  if (!token) { $('startErr').textContent = 'Ketik token scanner dulu.'; $('token').focus(); return false; }
+  $('btnStart').disabled = true; $('startErr').textContent = 'Memeriksa token…';
+  try {
+    const hasil = navigator.onLine ? await cekTokenKeServer(token) : 'tidak_bisa_dicek';
+    if (hasil === 'salah') { $('startErr').textContent = 'Token salah. Coba ketik ulang.'; $('token').select(); return false; }
+    localStorage.setItem(LS.TOKEN, token);
+    $('token').value = '';
+    $('startErr').textContent = '';
+    if (hasil === 'tidak_bisa_dicek') banner('Token disimpan tapi belum bisa dicek karena server tidak terjangkau. Akan dicek saat kirim data.');
+    else banner('');
+    return true;
+  } finally { $('btnStart').disabled = false; }
+}
+
+/* ---------- mulai ---------- */
+async function mulai() {
+  $('startErr').textContent = '';
+  if (!ambilToken() && !(await simpanTokenDariForm())) return;
+  if (started) { $('start').style.display = 'none'; pastikanKameraJalan(); flushAntrean(); renderStatus(); return; }
+  if (typeof Html5Qrcode === 'undefined') { $('startErr').textContent = 'Library scanner belum termuat. Cek internet lalu muat ulang halaman.'; return; }
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC && !audioCtx) { audioCtx = new AC(); }
+    if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume();
+    await mulaiKamera();
+    started = true;
+    $('start').style.display = 'none';
+    aktifkanWakeLock();
+    flushAntrean();
+  } catch (e) {
+    $('startErr').textContent = 'Kamera tidak bisa dibuka: ' + (e && e.message ? e.message : e) +
+      '. Pastikan izin kamera diberikan dan halaman dibuka lewat https.';
+  }
+}
+
+$('btnStart').addEventListener('click', mulai);
+$('token').addEventListener('keydown', e => { if (e.key === 'Enter') mulai(); });
+$('btnToken').addEventListener('click', () => {
+  if (!confirm('Hapus token dari HP ini dan ketik token baru? Data scan yang belum terkirim tetap aman di antrean.')) return;
+  try { localStorage.removeItem(LS.TOKEN); } catch (e) { /* abaikan */ }
+  tampilAwal('');
+});
+$('btnCam').addEventListener('click', gantiKamera);
+$('btnFull').addEventListener('click', () => {
+  if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {});
+});
+window.addEventListener('online', () => { renderStatus(); flushAntrean(); });
+window.addEventListener('offline', renderStatus);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && started) {
+    aktifkanWakeLock(); pastikanKameraJalan(); flushAntrean(); renderStatus();
+  }
+});
+setInterval(tick, 1000);
+setInterval(() => { flushAntrean(); renderStatus(); }, CONFIG.INTERVAL_SYNC_MS);
+
+if (CONFIG.API_URL.includes('GANTI_')) {
+  banner('API_URL di index.html belum diisi. Scan akan masuk antrean sampai diisi.');
+}
+tampilAwal('');
+tick(); renderStatus(); renderRecent();
+</script>
+</body>
+</html>
