@@ -10,7 +10,7 @@
   :root{
     --brand:#1f4fa3; --brand-2:#2f6fd6; --brand-soft:#e8f0fc; --aksen:#f2b33d;
     --bg:#f3f6fb; --panel:#ffffff; --garis:#e2e8f0; --text:#14213d; --muted:#64748b;
-    --ok:#15803d; --late:#c2410c; --pulang:#6d3fd1; --info:#1f4fa3; --warn:#a16207; --err:#b91c1c; --neutral:#475569;
+    --ok:#15803d; --late:#c2410c; --awal:#0f766e; --pulang:#6d3fd1; --info:#1f4fa3; --warn:#a16207; --err:#b91c1c; --neutral:#475569;
     --radius:20px; --shadow:0 6px 20px rgba(20,33,61,.08);
   }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -53,18 +53,20 @@
   #card.show{display:flex}
   #card.ok{background:linear-gradient(160deg,#16a34a,#15803d)}
   #card.late{background:linear-gradient(160deg,#ea580c,#c2410c)}
+  #card.awal{background:linear-gradient(160deg,#0d9488,#0f766e)}
   #card.pulang{background:linear-gradient(160deg,#7c4ddf,#5b32b8)}
   #card.info{background:linear-gradient(160deg,#2f6fd6,#1f4fa3)}
   #card.warn{background:linear-gradient(160deg,#ca8a04,#a16207)}
   #card.err{background:linear-gradient(160deg,#dc2626,#991b1b)}
   #card.neutral{background:linear-gradient(160deg,#64748b,#475569)}
   /* label jenis scan: DATANG / PULANG */
-  #card.ok::before,#card.late::before,#card.pulang::before{font-size:13px;font-weight:800;letter-spacing:2px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.22);margin-bottom:14px}
-  #card.ok::before,#card.late::before{content:"SCAN DATANG"}
+  #card.ok::before,#card.late::before,#card.awal::before,#card.pulang::before{font-size:13px;font-weight:800;letter-spacing:2px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.22);margin-bottom:14px}
+  #card.ok::before,#card.late::before,#card.awal::before{content:"SCAN DATANG"}
   #card.pulang::before{content:"SCAN PULANG"}
   #card .ikon{width:96px;height:96px;border-radius:50%;background:rgba(255,255,255,.2) center/56px no-repeat;font-size:0;color:transparent;margin-bottom:12px;flex:0 0 auto}
   #card.ok .ikon{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")}
   #card.late .ikon{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='13' r='8'/%3E%3Cpath d='M12 9v4l2.5 2M5 3 2 6M19 3l3 3'/%3E%3C/svg%3E")}
+  #card.awal .ikon{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 12a8.5 8.5 0 1 0 2.5-6'/%3E%3Cpath d='M3 3.5v4h4'/%3E%3Cpath d='M12 8v4.5l3 1.8'/%3E%3C/svg%3E")}
   #card.pulang .ikon{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11.5 12 4l9 7.5'/%3E%3Cpath d='M5.5 9.8V20h13V9.8'/%3E%3Cpath d='M10 20v-5.5h4V20'/%3E%3C/svg%3E")}
   #card.warn .ikon{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 18.5h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.6 4.5 4.5 0 0 0 7 18.5z'/%3E%3Cpath d='M12 11v4.5M12 17.5h.01'/%3E%3C/svg%3E")}
   #card.err .ikon{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E")}
@@ -75,6 +77,12 @@
   #card .detail{font-size:17px;font-weight:600;margin-top:10px;opacity:.95;line-height:1.45;max-width:440px}
   #card .selisih{font-size:22px;font-weight:800;margin-top:14px;background:rgba(255,255,255,.95);color:var(--late);padding:8px 18px;border-radius:14px}
   #card.neutral .selisih{color:var(--neutral)}
+  #card .subjek{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px;max-width:460px}
+  #card .subjek:empty{display:none}
+  #card .subjek span{font-size:15px;font-weight:800;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.35)}
+  #card .subjek small{font-weight:600;opacity:.9}
+  #card.ok .selisih{color:var(--ok)}
+  #card.awal .selisih{color:var(--awal)}
   @keyframes pop{from{transform:scale(.95);opacity:.3}to{transform:scale(1);opacity:1}}
   @keyframes putar{to{transform:rotate(360deg)}}
 
@@ -93,7 +101,7 @@
   #recent li:last-child{border-bottom:0}
   #recent li b{color:var(--text);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
   #recent li span{flex:0 0 auto;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;background:#f1f5f9;color:var(--neutral)}
-  #recent .s-pl{background:#efe9fd;color:var(--pulang)}#recent .s-ok{background:#dcfce7;color:var(--ok)}#recent .s-late{background:#ffedd5;color:var(--late)}
+  #recent .s-pl{background:#efe9fd;color:var(--pulang)}#recent .s-ok{background:#dcfce7;color:var(--ok)}#recent .s-late{background:#ffedd5;color:var(--late)}#recent .s-awal{background:#ccfbf1;color:var(--awal)}
   #recent .s-q{background:#fef3c7;color:#92400e}#recent .s-n{background:#f1f5f9;color:var(--neutral)}
 
   /* ---- pemberitahuan ---- */
@@ -163,7 +171,7 @@
   <div id="camWrap">
     <div id="reader"></div>
     <div id="hint">Tunjukkan kartu QR ke kamera</div>
-    <div id="card"><div class="ikon"></div><div class="judul"></div><div class="nama"></div><div class="detail"></div><div class="selisih"></div></div>
+    <div id="card"><div class="ikon"></div><div class="judul"></div><div class="nama"></div><div class="subjek"></div><div class="detail"></div><div class="selisih"></div></div>
   </div>
   <div class="controls">
     <button class="btn" id="btnCam">Ganti Kamera</button>
@@ -298,7 +306,7 @@ function beep(jenis) {
 }
 
 /* ---------- kartu status ---------- */
-const IKON = { pulang: '🏠', ok: '✔', late: '⏰', info: '⏳', warn: '☁', err: '✖', neutral: 'ℹ' };
+const IKON = { pulang: '🏠', ok: '✔', late: '⏰', awal: '⏪', info: '⏳', warn: '☁', err: '✖', neutral: 'ℹ' };
 function tampilKartu(jenis, judul, nama, detail, selisih) {
   clearTimeout(cardTimer);
   const c = $('card');
@@ -310,6 +318,22 @@ function tampilKartu(jenis, judul, nama, detail, selisih) {
   const s = c.querySelector('.selisih');
   s.textContent = selisih || '';
   s.style.display = selisih ? '' : 'none';
+  tampilSubjek([]);
+}
+/** Lencana subjek di kartu: "Matematika · Bu Ani" (wali hanya bila dipasangkan per subjek). */
+function tampilSubjek(kelas) {
+  const box = $('card').querySelector('.subjek'); box.innerHTML = '';
+  (Array.isArray(kelas) ? kelas : []).forEach(k => {
+    if (!k || !k.subjek) return;
+    const b = document.createElement('span'); b.textContent = k.subjek;
+    if (k.wali) { const w = document.createElement('small'); w.textContent = ' · ' + k.wali; b.append(w); }
+    box.append(b);
+  });
+}
+/** "Wali: X · " hanya bila wali belum tampil berpasangan di lencana subjek. */
+function teksWali(r) {
+  if (Array.isArray(r.kelas) && r.kelas.some(k => k && k.wali)) return '';
+  return 'Wali: ' + (r.wali || '-') + ' · ';
 }
 function sembunyikanKartu(ms) {
   return new Promise(res => { cardTimer = setTimeout(() => { $('card').className = ''; res(); }, ms); });
@@ -371,7 +395,8 @@ async function flushAntrean() {
 
 function labelHasil(r) {
   if (r.jenis === 'pulang') return { label: 'Pulang ' + (r.jamPulang || ''), cls: 's-pl' };
-  if (r.kehadiran === 'Terlambat') return { label: 'Telat ' + r.keterlambatan, cls: 's-late' };
+  if (r.kehadiran === 'Terlambat') return { label: r.keterangan || ('Terlambat ' + r.keterlambatan), cls: 's-late' };
+  if (r.kehadiran === 'Lebih Awal') return { label: r.keterangan || 'Lebih awal', cls: 's-awal' };
   if (r.kehadiran === 'Tepat Waktu') return { label: 'Tepat waktu', cls: 's-ok' };
   return { label: r.kehadiran || 'Tercatat', cls: 's-n' };
 }
@@ -426,20 +451,24 @@ async function onScan(teks) {
       tambahRecent({ id, nama: r.nama, jam: r.jamPulang, scanId: item.scanId, ...labelHasil(r) });
       beep('pulang');
       tampilKartu('pulang', 'Pulang', r.nama, 'Datang ' + r.jamDatang + ' · Pulang ' + r.jamPulang + (r.lama ? ' · ' + r.lama : ''));
+      tampilSubjek(r.kelas);
       await sembunyikanKartu(CONFIG.JEDA_MS);
     } else if (r.status === 'ok') {
       tambahStat();
       const lab = labelHasil(r);
       tambahRecent({ id, nama: r.nama, jam: r.jamDatang, scanId: item.scanId, ...lab });
-      const detail = 'Wali: ' + (r.wali || '-') + ' · Datang ' + r.jamDatang + (r.jamJanji ? ' · Janji ' + r.jamJanji : '');
+      const detail = teksWali(r) + 'Datang ' + r.jamDatang + (r.jamJanji ? ' · Janji ' + r.jamJanji : '');
       if (r.kehadiran === 'Terlambat') {
         beep('late');
-        tampilKartu('late', 'Terlambat', r.nama, detail, 'Telat ' + r.keterlambatan);
+        tampilKartu('late', 'Terlambat', r.nama, detail, r.keterangan || ('Terlambat ' + r.keterlambatan));
+      } else if (r.kehadiran === 'Lebih Awal') {
+        tampilKartu('awal', 'Lebih Awal', r.nama, detail, r.keterangan || 'Lebih awal');
       } else if (r.kehadiran === 'Tepat Waktu') {
-        tampilKartu('ok', 'Tepat Waktu', r.nama, detail);
+        tampilKartu('ok', 'Tepat Waktu', r.nama, detail, r.keterangan && r.keterangan !== 'Tepat waktu' ? r.keterangan : '');
       } else {
         tampilKartu('neutral', 'Tercatat', r.nama, detail, r.kehadiran);
       }
+      tampilSubjek(r.kelas);
       await sembunyikanKartu(CONFIG.JEDA_MS);
     } else if (r.status === 'duplicate') {
       beep('dup');
