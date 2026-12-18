@@ -89,7 +89,7 @@ body{background:#e8f1f5}
 }
 @media screen and (max-width:350px){.row{grid-template-columns:1fr}}
   /* A4. Sel untuk garis potong, kartu di dalamnya untuk bingkai dan isi. */
-  .page{width:210mm;height:296mm;margin:0 auto 6mm;background:#fff;box-shadow:0 3px 14px #1a40642b;padding:var(--margin);display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr))}
+  .page{width:210mm;height:296mm;margin:0 auto 6mm;background:#fff;box-shadow:0 3px 14px #1a40642b;padding:var(--margin);display:grid;grid-template-columns:var(--kolom);grid-template-rows:var(--baris);justify-content:center;align-content:center}
   .page:last-child{margin-bottom:0}
 
   .stk{min-height:0;min-width:0;padding:1mm;position:relative;line-height:1.15}
@@ -106,7 +106,7 @@ body{background:#e8f1f5}
   .nama{width:100%;font-size:var(--fs-nama);font-weight:800;line-height:1.15;overflow-wrap:anywhere}
   .id{width:100%;color:#194b9d;font-family:ui-monospace,Consolas,monospace;font-size:var(--fs-id);font-weight:700;letter-spacing:.2px;white-space:nowrap}
   .id span{line-height:1.14;background:#e6f2ff;display:inline-block;border-radius:2mm;padding:.3mm 1.3mm}
-  .wali{color:#465d79;font-size:var(--fs-kecil);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .jab{color:#465d79;font-size:var(--fs-kecil);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
   @media print{
     body{background:#fff}
     .no-print{display:none!important}
@@ -123,9 +123,9 @@ body{background:#e8f1f5}
 <header class="mast no-print"><div class="shell"><div class="brand"><svg aria-hidden="true" viewBox="0 0 48 46" width="42" height="40"><circle cx="24" cy="11" r="8.2" fill="#FFBC35"/><path fill="#095493" d="M3 12q12 1 19 10v20Q14 34 3 33zM45 12Q33 13 26 22v20q8-8 19-9z"/><path stroke="#91dbf6" stroke-width="2" fill="none" stroke-linecap="round" d="M8 20q6 1 10 6M40 20q-6 1-10 6"/></svg>Kumon Udayana</div></div></header>
 <main class="studio">
 <section class="panel no-print">
-  <h1>Cetak kartu QR</h1>
+  <h1>Cetak kartu QR siswa</h1>
   <div class="headRow"><h2><label for="input">Data siswa</label></h2><button id="btnContoh">Isi contoh data</button></div>
-  <p class="help">Tempel dari Excel, Google Sheets, atau CSV. Urutkan kolom <b>ID siswa</b>, <b>nama</b>, lalu <b>wali</b> (opsional).</p>
+  <p class="help">Tempel dari Excel, Google Sheets, atau CSV. Urutkan kolom <b>ID siswa</b>, <b>nama</b>, lalu <b>wali</b> (opsional). Baris judul kolom boleh ikut, dan kolom <b>Cabang</b> akan dipakai sebagai judul kartu bila ada.</p>
   <p id="contohLabel" hidden>Data contoh</p>
   <textarea id="input" placeholder="ID_Siswa&#9;Nama&#9;Wali&#10;KMN-001&#9;Budi Santoso&#9;Bu Rina&#10;KMN-002&#9;Ani Lestari&#9;Pak Joko"></textarea>
   <div id="info" aria-live="polite"></div>
@@ -134,17 +134,24 @@ body{background:#e8f1f5}
   <div class="row">
     <label>Tata letak
       <select id="preset">
-        <option value="3x8">24 kartu (3 × 8)</option>
-        <option value="3x9">27 kartu (3 × 9)</option>
-        <option value="4x7">28 kartu (4 × 7)</option>
-        <option value="5x6" selected>30 kartu (5 × 6)</option>
+        <optgroup label="Ukuran nametag">
+          <option value="2x5@85.6x54" selected>Nametag mendatar 85,6 × 54 mm (10 per A4)</option>
+          <option value="3x3@54x85.6">Nametag tegak 54 × 85,6 mm (9 per A4)</option>
+          <option value="2x4@90x60">Nametag besar 90 × 60 mm (8 per A4)</option>
+        </optgroup>
+        <optgroup label="Stiker kecil">
+          <option value="3x8">24 kartu (3 × 8)</option>
+          <option value="3x9">27 kartu (3 × 9)</option>
+          <option value="4x7">28 kartu (4 × 7)</option>
+          <option value="5x6">30 kartu (5 × 6)</option>
+        </optgroup>
       </select>
     </label>
     <label>Margin (mm)
-      <input type="number" id="margin" value="8" min="0" max="25" step="0.5" >
+      <input type="number" id="margin" value="8" title="Untuk ukuran nametag, kartu otomatis di tengah halaman" min="0" max="25" step="0.5" >
     </label>
-    <label class="wide">Judul kartu (opsional)
-      <input type="text" id="judul" value="Kumon Udayana" placeholder="mis. nama tempat les" >
+    <label class="wide">Judul bila cabang kosong
+      <input type="text" id="judul" value="Kumon Udayana" placeholder="mis. Kumon Udayana" >
     </label>
     <div class="checkRow"><label class="cek"><input type="checkbox" id="wali" checked> Tampilkan wali</label>
     <label class="cek"><input type="checkbox" id="garis" checked> Garis potong</label></div>
@@ -246,13 +253,13 @@ function bacaData(teks) {
   const rows = lines.map(x => x.kolom);
 
   // Kenali baris judul & posisi kolom.
-  let iId = 0, iNama = 1, iWali = 2;
+  let iId = 0, iNama = 1, iWali = 2, iCab = -1;
   const h = rows[0].map(x => x.toLowerCase());
   const adaJudul = h.some(x => /^(id|kode)([ _-]?(siswa|murid|student))?$/.test(x)) &&
-    h.some(x => /^(nama|name)([ _-]?(siswa|murid|lengkap|student))?$/.test(x));
+    h.some(x => /^(nama|name)([ _-]?(siswa|lengkap|murid|student))?$/.test(x));
   if (adaJudul) {
     const cari = (re, def) => { const i = h.findIndex(x => re.test(x)); return i >= 0 ? i : def; };
-    iId = cari(/^(id|kode)([ _-]?(siswa|murid|student))?$/, 0); iNama = cari(/^(nama|name)([ _-]?(siswa|murid|lengkap|student))?$/, 1); iWali = cari(/wali/, -1);
+    iId = cari(/^(id|kode)([ _-]?(siswa|murid|student))?$/, 0); iNama = cari(/^(nama|name)([ _-]?(siswa|lengkap|murid|student))?$/, 1); iWali = cari(/^(wali|wali[ _-]?kelas|pembimbing)$/, -1); iCab = cari(/^(cabang|center|lokasi)$/, -1);
   }
   const lihat = new Set();
   rows.forEach((r, i) => {
@@ -270,7 +277,7 @@ function bacaData(teks) {
     }
     if (lihat.has(id)) { hasil.dobel.push(id); return; }
     lihat.add(id);
-    hasil.siswa.push({ id, nama, wali: iWali >= 0 ? (r[iWali] || '').trim() : '' });
+    hasil.siswa.push({ id, nama, wali: iWali >= 0 ? (r[iWali] || '').trim() : '', cabang: iCab >= 0 ? (r[iCab] || '').trim() : '' });
   });
   return hasil;
 }
@@ -361,38 +368,48 @@ function buat() {
   if (kosong) return 0;
   if (typeof qrcode === 'undefined') { info.innerHTML = '<span class="warn">Library QR belum termuat. Cek internet lalu muat ulang halaman.</span>'; return; }
   const data = bacaData(document.getElementById('input').value);
-  const [cols, rows] = document.getElementById('preset').value.split('x').map(Number);
+  const [susun, ukuran] = document.getElementById('preset').value.split('@');
+  const [cols, rows] = susun.split('x').map(Number);
+  const tetap = ukuran ? ukuran.split('x').map(Number) : null;   // ukuran kartu tetap (mm)
+  document.getElementById('margin').disabled = !!tetap;
   const margin = Math.min(25, Math.max(0, Number(document.getElementById('margin').value) || 0));
   const judul = document.getElementById('judul').value.trim();
   const showWali = document.getElementById('wali').checked;
   const garis = document.getElementById('garis').checked;
 
-  const cellW = (A4_W - 2 * margin) / cols, cellH = (A4_H - 2 * margin) / rows;
+  const cellW = tetap ? tetap[0] : (A4_W - 2 * margin) / cols, cellH = tetap ? tetap[1] : (A4_H - 2 * margin) / rows;
   const mendatar = cellW / cellH > 1.45;              // QR di kiri, teks di kanan
-  const tinggiTeks = (judul ? 4 : 0) + 7 + (showWali ? 3 : 0);
+  // Nametag: huruf lebih besar supaya terbaca dari jauh.
+  const fsNama = tetap ? Math.max(3.6, Math.min(6, (mendatar ? cellW * 0.5 : cellW) / 10))
+    : Math.max(2.4, Math.min(3.6, (mendatar ? cellW * 0.5 : cellW) / 14));
+  const adaKop = !!judul || data.siswa.some(a => a.cabang);
+  const tinggiTeks = tetap ? (adaKop ? fsNama * 0.72 * 1.15 + 2.6 : 0) + fsNama * 2.3 + fsNama * 1.3 + (showWali ? fsNama * 0.9 : 0) + 3
+    : (adaKop ? 4 : 0) + 7 + (showWali ? 3 : 0);
   const qr = mendatar ? Math.min(cellH - 5, cellW * 0.46) : Math.min(cellW - 5, cellH - tinggiTeks - 4);
-  const fsNama = Math.max(2.4, Math.min(3.6, (mendatar ? cellW * 0.5 : cellW) / 14));
 
   const prev = document.getElementById('preview');
   prev.style.setProperty('--cols', cols);
   prev.style.setProperty('--rows', rows);
   prev.style.setProperty('--margin', margin + 'mm');
+  prev.style.setProperty('--kolom', tetap ? 'repeat(' + cols + ',' + cellW + 'mm)' : 'repeat(' + cols + ',minmax(0,1fr))');
+  prev.style.setProperty('--baris', tetap ? 'repeat(' + rows + ',' + cellH + 'mm)' : 'repeat(' + rows + ',minmax(0,1fr))');
   prev.style.setProperty('--qr', qr.toFixed(2) + 'mm');
   prev.style.setProperty('--fs-nama', fsNama.toFixed(2) + 'mm');
   prev.style.setProperty('--fs-id', (fsNama * 0.95).toFixed(2) + 'mm');
   prev.style.setProperty('--fs-kecil', (fsNama * 0.72).toFixed(2) + 'mm');
 
   const perHal = cols * rows;
-  const kop = judul ? '<div class="judul"><span>' + esc(judul) + '</span></div>' : '';
+  // Judul kartu mengikuti kolom Cabang bila ada; bila cabang kosong pakai judul umum.
+  const kopUntuk = s => (s.cabang || judul) ? '<div class="judul"><span>' + esc(s.cabang || judul) + '</span></div>' : '';
   const pages = [];
   for (let i = 0; i < data.siswa.length; i += perHal) {
     const isi = data.siswa.slice(i, i + perHal).map(s =>
       '<div class="stk' + (mendatar ? '' : ' v') + '"><div class="kartu">' +
-        (mendatar ? '' : kop) + qrSvg(s.id) +
-        '<div class="teks">' + (mendatar ? kop : '') +
+        (mendatar ? '' : kopUntuk(s)) + qrSvg(s.id) +
+        '<div class="teks">' + (mendatar ? kopUntuk(s) : '') +
           '<div class="nama">' + esc(s.nama || '-') + '</div>' +
           '<div class="id"><span>' + esc(s.id) + '</span></div>' +
-          (showWali && s.wali ? '<div class="wali">Wali ' + esc(s.wali) + '</div>' : '') +
+          (showWali && s.wali ? '<div class="jab">Wali: ' + esc(s.wali) + '</div>' : '') +
         '</div></div></div>').join('');
     pages.push('<div class="page' + (garis ? ' garis' : '') + '">' + isi + '</div>');
   }
@@ -406,7 +423,7 @@ function buat() {
   document.getElementById('btnPrint').disabled = !pages.length;
   document.getElementById('btnBuat').hidden = !pages.length;
   if (pages.length) document.getElementById('paperTitle').textContent = 'A4 · ' + pages.length + ' halaman';
-  let msg = '<b>' + data.siswa.length + ' kartu</b> · ' + pages.length + ' halaman A4 · ' + cellW.toFixed(0) + ' × ' + cellH.toFixed(0) + ' mm';
+  let msg = '<b>' + data.siswa.length + ' siswa</b> → ' + pages.length + ' halaman A4 · ' + String(+cellW.toFixed(1)).replace('.', ',') + ' × ' + String(+cellH.toFixed(1)).replace('.', ',') + ' mm per kartu';
   if (!data.siswa.length) msg = '<span class="warn">Belum ada ID valid untuk dicetak.</span>';
   if (data.tidakValid.length) {
     msg += '<div class="warn">' + data.tidakValid.length +
@@ -421,13 +438,13 @@ function buat() {
 
 document.getElementById('btnKembali').addEventListener('click', () => {
   document.getElementById('preset').focus();
-  document.getElementById('info').scrollIntoView({block:'start'});
+  document.getElementById('info').scrollIntoView?.({block:'start'});
 });
 document.getElementById('btnBuat').addEventListener('click', () => {
   if (!buat()) return;
   const lembar = document.getElementById('lembar');
   lembar.focus();
-  lembar.scrollIntoView({block:'start'});
+  lembar.scrollIntoView?.({block:'start'});
 });
 document.getElementById('btnPrint').addEventListener('click', () => {
   if (!buat()) return;
@@ -439,13 +456,15 @@ document.getElementById('btnContoh').addEventListener('click', () => {
     input.value = ''; buat(); input.focus(); return;
   }
   if (input.value.trim()) return;
+  input.value = isiContoh = contohData();
+  buat();
+});
+function contohData() {
   const nama = ['Budi Santoso', 'Ani Lestari', 'Citra Dewi', 'Dimas Pratama', 'Eka Putri Ramadhani', 'Fajar Nugroho'];
   let t = 'ID_Siswa\tNama\tWali\n';
   for (let i = 1; i <= 32; i++) t += 'KMN-' + String(i).padStart(3, '0') + '\t' + nama[i % nama.length] + '\t' + (i % 2 ? 'Bu Rina' : 'Pak Joko') + '\n';
-  isiContoh = t;
-  document.getElementById('input').value = t;
-  buat();
-});
+  return t;
+}
 for (const id of ['input', 'preset', 'margin', 'judul', 'wali', 'garis']) {
   const kontrol = document.getElementById(id);
   kontrol.addEventListener('input', buat);
@@ -459,6 +478,7 @@ window.addEventListener('pageshow', () => {
 if (document.fonts) document.fonts.ready.then(() => {
   if (document.querySelector('.page')) buat();
 });
+buat();
 </script>
 </body>
 </html>
